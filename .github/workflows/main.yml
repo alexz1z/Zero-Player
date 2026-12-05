@@ -1,9 +1,6 @@
 name: Nightly Build
 
 on:
-  schedule:
-    # Runs at 12:00 AM India time (18:30 UTC of previous day)
-    - cron: '30 18 * * *'
   # Optional: Allow manual trigger
   workflow_dispatch:
     inputs:
@@ -179,11 +176,19 @@ jobs:
           npm run build:sandbox && npx expo prebuild --platform android --clean --no-install
 
       # Decode the keystore from your secret
-      - name: Decode keystore
+      - name: Setup keystore
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/release.keystore
-          # Verify the keystore was created properly
-          ls -la android/app/release.keystore
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/release.keystore
+            echo "STORE_PASS=${{ secrets.KEYSTORE_PASSWORD }}" >> $GITHUB_ENV
+            echo "KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> $GITHUB_ENV
+            echo "KEY_PASS=${{ secrets.KEY_PASSWORD }}" >> $GITHUB_ENV
+          else
+            cp debug.keystore android/app/release.keystore
+            echo "STORE_PASS=android" >> $GITHUB_ENV
+            echo "KEY_ALIAS=androiddebugkey" >> $GITHUB_ENV
+            echo "KEY_PASS=android" >> $GITHUB_ENV
+          fi
 
       # Make gradlew executable
       - name: Make gradlew executable
@@ -204,9 +209,9 @@ jobs:
           KEYSTORE_PATH=$(realpath app/release.keystore)
           ./gradlew assembleRelease \
             -Pandroid.injected.signing.store.file=$KEYSTORE_PATH \
-            -Pandroid.injected.signing.store.password="${{ secrets.KEYSTORE_PASSWORD }}" \
-            -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS }}" \
-            -Pandroid.injected.signing.key.password="${{ secrets.KEY_PASSWORD }}" \
+            -Pandroid.injected.signing.store.password="${{ env.STORE_PASS }}" \
+            -Pandroid.injected.signing.key.alias="${{ env.KEY_ALIAS }}" \
+            -Pandroid.injected.signing.key.password="${{ env.KEY_PASS }}" \
             --stacktrace
 
       - name: Verify packaged FFmpeg ABIs
@@ -243,7 +248,7 @@ jobs:
 
           # Set the file paths with clean names
           if [ -f "$UNIVERSAL_APK" ]; then
-            UNIVERSAL_APK_NAME="Vega-nightly-v${VERSION}-universal-${BUILD_DATE}.apk"
+            UNIVERSAL_APK_NAME="Zero-Player-v${VERSION}-universal-${BUILD_DATE}.apk"
             cp "$UNIVERSAL_APK" "apks/${UNIVERSAL_APK_NAME}"
             echo "UNIVERSAL_APK_NAME=${UNIVERSAL_APK_NAME}" >> $GITHUB_ENV
             echo "UNIVERSAL_APK_FOUND=true" >> $GITHUB_ENV
@@ -254,7 +259,7 @@ jobs:
           fi
 
           if [ -f "$ARMV7_APK" ]; then
-            ARMV7_APK_NAME="Vega-nightly-v${VERSION}-armv7-${BUILD_DATE}.apk"
+            ARMV7_APK_NAME="Zero-Player-v${VERSION}-armv7-${BUILD_DATE}.apk"
             cp "$ARMV7_APK" "apks/${ARMV7_APK_NAME}"
             echo "ARMV7_APK_NAME=${ARMV7_APK_NAME}" >> $GITHUB_ENV
             echo "ARMV7_APK_FOUND=true" >> $GITHUB_ENV
@@ -265,7 +270,7 @@ jobs:
           fi
 
           if [ -f "$ARMV8_APK" ]; then
-            ARMV8_APK_NAME="Vega-nightly-v${VERSION}-armv8-${BUILD_DATE}.apk"
+            ARMV8_APK_NAME="Zero-Player-v${VERSION}-armv8-${BUILD_DATE}.apk"
             cp "$ARMV8_APK" "apks/${ARMV8_APK_NAME}"
             echo "ARMV8_APK_NAME=${ARMV8_APK_NAME}" >> $GITHUB_ENV
             echo "ARMV8_APK_FOUND=true" >> $GITHUB_ENV
@@ -344,7 +349,7 @@ jobs:
       - name: Upload APKs as GitHub artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Vega-Nightly-v${{ env.APP_VERSION }}-${{ env.BUILD_DATE }}
+          name: Zero-Player-v${{ env.APP_VERSION }}-${{ env.BUILD_DATE }}
           path: apks/*.apk
           if-no-files-found: warn
 

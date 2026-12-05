@@ -10,7 +10,7 @@ import {
 export {parseRemoteDefaults};
 
 const CONFIG_URL =
-  'https://cdn.jsdelivr.net/gh/vega-org/vega-app@main/remote-defaults.json';
+  'https://cdn.jsdelivr.net/gh/alexz1z/Zero-Player@main/remote-defaults.json';
 const MAX_CONFIG_SIZE = 32_768;
 const REFRESH_INTERVAL_MS = 12 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 8000;

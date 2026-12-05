@@ -23,8 +23,8 @@ module.exports = () => {
   const IS_TV = process.env.EXPO_TV === '1' || process.env.APP_VARIANT === 'tv';
   const HAS_FIREBASE =
     !IS_PLAYSTORE && (hasAndroidGoogleServices || hasIosGooglePlist);
-  const PACKAGE_NAME = IS_PLAYSTORE ? 'vega.app' : 'com.vega';
-  const APP_SCHEME = IS_PLAYSTORE ? 'vegaapp' : 'com.vega';
+  const PACKAGE_NAME = IS_PLAYSTORE ? 'com.alexz1z.zeroplayer' : 'com.alexz1z.zeroplayer';
+  const APP_SCHEME = IS_PLAYSTORE ? 'vegaapp' : 'com.alexz1z.zeroplayer';
   const plugins = [
     './plugins/with-custom-native-modules.js',
     './plugins/with-ios-port.js',
@@ -147,14 +147,14 @@ module.exports = () => {
   ];
   return {
     expo: {
-      name: 'Vega',
-      scheme: [APP_SCHEME, 'vega-cast', 'vega'],
-      displayName: 'Vega',
+      name: 'Zero-Player',
+      scheme: [APP_SCHEME, 'zeroplayer-cast', 'zeroplayer'],
+      displayName: 'Zero-Player',
       jsEngine: 'hermes',
       newArchEnabled: true,
       autolinking: {exclude: ['expo-splash-screen']},
       plugins,
-      slug: 'vega',
+      slug: 'zeroplayer',
       version: process.env.VEGA_NIGHTLY_DATE
         ? `${appVersion}-nightly.${process.env.VEGA_NIGHTLY_DATE}`
         : appVersion,
@@ -245,7 +245,7 @@ module.exports = () => {
         eas: {
           projectId:
             process.env.EAS_PROJECT_ID ||
-            '40d98354-d3c8-4616-ab2e-70d9c297091f',
+            '',
         },
         hasFirebase: HAS_FIREBASE,
         isPlayStore: IS_PLAYSTORE,

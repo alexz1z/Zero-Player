@@ -25,8 +25,8 @@ export type FormatOtaProvenanceOptions = {
   fullHash?: boolean;
 };
 
-const REPO_URL = 'https://github.com/vega-org/vega-app';
-const OTA_RELEASES_URL = 'https://github.com/vega-org/vega-ota/releases';
+const REPO_URL = 'https://github.com/alexz1z/Zero-Player';
+const OTA_RELEASES_URL = 'https://github.com/alexz1z/Zero-Player/releases';
 
 let checkInFlight: Promise<boolean> | null = null;
 let downloadInFlight = false;
@@ -151,7 +151,7 @@ async function downloadAndApplyOta(ota?: VegaOtaMetadata): Promise<void> {
 
     showAppDialog({
       title: `Update ready (${ota?.shortSha || 'verified'})`,
-      message: 'The verified bundle has been downloaded. Restart Vega to apply it now, or it will apply on your next restart.',
+      message: 'The verified bundle has been downloaded. Restart Zero-Player to apply it now, or it will apply on your next restart.',
       actions: [
         {label: 'Later'},
         {
@@ -234,7 +234,7 @@ export async function checkForOtaUpdate(options: {
 
       showAppDialog({
         title: 'OTA update available',
-        message: ota?.releaseNotes || 'A new version of Vega is ready to install.',
+        message: ota?.releaseNotes || 'A new version of Zero-Player is ready to install.',
         messageFormat: 'markdown',
         actions: [
           {

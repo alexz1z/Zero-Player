@@ -232,7 +232,7 @@ export const checkForUpdate = async (
   try {
     const beta = settingsStorage.getUpdateChannel() !== 'stable';
     const endpoint = beta ? 'releases?per_page=100' : 'releases/latest';
-    const res = await fetch(`https://api.github.com/repos/vega-org/vega-app/${endpoint}`);
+    const res = await fetch(`https://api.github.com/repos/alexz1z/Zero-Player/${endpoint}`);
     if (res.status === 403 || res.status === 429) {
       Toast.show(
         'GitHub API rate limit exceeded. Please wait a few minutes before trying again.',
@@ -481,11 +481,11 @@ const About = ({navigation}: any) => {
         <SettingsSection title="App">
           {Platform.OS === 'ios' && <SettingsRow title="Playback components"
             description="AetherEngine 7.77.0 · LGPL-3.0; FFmpeg · LGPL; libdovi and Anime4K · MIT"
-            icon="file-document-outline" onPress={() => Linking.openURL('https://github.com/vega-org/vega-app/tree/main/licenses')} />}
+            icon="file-document-outline" onPress={() => Linking.openURL('https://github.com/alexz1z/Zero-Player/tree/main/licenses')} />}
 
           <SettingsRow
             title="Version"
-            description={`Vega ${Application.nativeApplicationVersion || ''}`}
+            description={`Zero-Player ${Application.nativeApplicationVersion || ''}`}
             icon="information-outline"
             divider={isPlayStore}
             trailing={<View />}
