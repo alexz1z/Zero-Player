@@ -20,7 +20,7 @@ const proxyApiUrl =
 
 module.exports = () => {
   const IS_PLAYSTORE = process.env.APP_VARIANT === 'playstore';
-  const IS_TV = process.env.EXPO_TV === '1' || process.env.APP_VARIANT === 'tv';
+  const IS_TV = false;
   const HAS_FIREBASE =
     !IS_PLAYSTORE && (hasAndroidGoogleServices || hasIosGooglePlist);
   const PACKAGE_NAME = IS_PLAYSTORE ? 'com.alexz1z.zeroplayer' : 'com.alexz1z.zeroplayer';
@@ -232,7 +232,7 @@ module.exports = () => {
           ? {googleServicesFile: iosGoogleServicesFile}
           : {}),
       },
-      platforms: ['ios', 'android'],
+      platforms: ['android'],
       extra: {
         vegaCastServiceUrl:
           process.env.VEGA_CAST_SERVICE_URL ||

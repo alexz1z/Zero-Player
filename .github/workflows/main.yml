@@ -63,7 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        variant: [standalone, playstore]
+        variant: [standalone]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
