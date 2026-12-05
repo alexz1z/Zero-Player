@@ -147,9 +147,9 @@ module.exports = () => {
   ];
   return {
     expo: {
-      name: 'Zero-Player',
+      name: 'Zero Player',
       scheme: [APP_SCHEME, 'zeroplayer-cast', 'zeroplayer'],
-      displayName: 'Zero-Player',
+      displayName: 'Zero Player',
       jsEngine: 'hermes',
       newArchEnabled: true,
       autolinking: {exclude: ['expo-splash-screen']},
@@ -182,7 +182,7 @@ module.exports = () => {
           ? {googleServicesFile: androidGoogleServicesFile}
           : {}),
         package: PACKAGE_NAME,
-        versionCode: 225,
+        versionCode: 225 + parseInt(process.env.GITHUB_RUN_NUMBER || '1', 10),
         permissions: [
           'FOREGROUND_SERVICE',
           'FOREGROUND_SERVICE_DATA_SYNC',
