@@ -1,3 +1,4 @@
+import {pickDefaultLink} from '../lib/streamQuality';
 import {openExternalApp, usesExternalApp} from '../lib/externalApps';
 import {applyProviderEpisodeMetadata} from '../lib/providerEpisodeMetadata';
 import useMetadataOverrideStore, {metadataOverrideKey} from '../lib/zustand/metadataOverrideStore';
@@ -534,7 +535,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
       }
     }
 
-    return LinkList[0];
+    return pickDefaultLink(LinkList);
   });
 
   // React Query for episodes
@@ -867,7 +868,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
   useEffect(() => {
     setActiveSeason(current => {
       const fresh =
-        LinkList.find(link => link.title === current.title) || LinkList[0];
+        LinkList.find(link => link.title === current.title) || pickDefaultLink(LinkList);
       if (!fresh || fresh === current) return current;
       cacheStorage.setString(
         `ActiveSeason${metaTitle + providerValue}`,
