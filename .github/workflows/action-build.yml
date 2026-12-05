@@ -22,6 +22,8 @@ jobs:
       APP_VARIANT: standalone
       TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       PROXY_API_URL: ${{ secrets.PROXY_API_URL }}
+      SYNC_REPO_TOKEN: ${{ secrets.SYNC_REPO_TOKEN }}
+      SYNC_REPO: alexz1z/Zero-Player-Sync
 
     steps:
       - name: Checkout repository

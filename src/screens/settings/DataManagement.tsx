@@ -8,6 +8,7 @@ import * as Updates from 'expo-updates';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import type {SettingsStackParamList} from '../../App';
 import BackupExportDialog from '../../components/BackupExportDialog';
+import CloudProfileCard from '../../components/CloudProfileCard';
 import {TVFocusable, TVFocusGuide} from '../../components/tv';
 import AppText from '../../components/ui/Text';
 import SettingsPage from '../../components/ui/SettingsPage';
@@ -241,6 +242,8 @@ export default function DataManagement({navigation}: Props) {
           className="mb-7 mt-1 text-m3-on-surface-variant">
           Backups, cache, watch progress, and sync
         </AppText>
+
+        <CloudProfileCard />
 
         <SettingsSection title="Sync">
           <SettingsSwitchRow

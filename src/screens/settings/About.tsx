@@ -262,10 +262,11 @@ export const checkForUpdate = async (
         apkAssets?.find((asset: any) => asset.name.toLowerCase().includes('universal')) ??
         apkAssets?.[0];
       const githubAction = {
-        label: 'Open GitHub release',
+        label: 'Download in Chrome',
         onPress: () => {
-          void Linking.openURL(data.html_url).catch(() => {
-            Toast.show('Could not open the GitHub release', Toast.SHORT);
+          const targetUrl = apkAsset?.browser_download_url || data.html_url;
+          void Linking.openURL(targetUrl).catch(() => {
+            Toast.show('Could not open browser download', Toast.SHORT);
           });
         },
       };

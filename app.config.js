@@ -157,7 +157,9 @@ module.exports = () => {
       slug: 'zeroplayer',
       version: process.env.VEGA_NIGHTLY_DATE
         ? `${appVersion}-nightly.${process.env.VEGA_NIGHTLY_DATE}`
-        : appVersion,
+        : process.env.GITHUB_RUN_NUMBER
+          ? `${appVersion.split('.').slice(0, 2).join('.')}.${process.env.GITHUB_RUN_NUMBER}`
+          : appVersion,
       runtimeVersion: '5.6.1-native.1',
       updates: {
         enabled: true,
@@ -256,6 +258,8 @@ module.exports = () => {
         tmdbApiKey,
         proxyApiUrl,
         buildCommitSha: process.env.GITHUB_SHA || '',
+        syncRepoToken: process.env.SYNC_REPO_TOKEN || '',
+        syncRepo: process.env.SYNC_REPO || 'alexz1z/Zero-Player-Sync',
       },
     },
   };

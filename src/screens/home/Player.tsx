@@ -81,6 +81,7 @@ import {
   resolveTorrentStream,
 } from '../../lib/torrentStream';
 import {syncFromSharedFolder} from '../../lib/sync/syncService';
+import {pushCloudProfile} from '../../lib/sync/cloudProfileSync';
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import {useTVFocusBorderColor} from '../../lib/tv/useTVFocusBorderColor';
 import TVFocusPressable from '../../components/tv/TVFocusPressable';
@@ -1354,10 +1355,20 @@ const Player = ({route}: Props): React.JSX.Element => {
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
-      if (state !== 'active') flushProgress();
+      if (state !== 'active') {
+        flushProgress();
+        void pushCloudProfile();
+      }
     });
-    return () => subscription.remove();
-  }, [flushProgress]);
+    const unsubRemove = navigation.addListener('beforeRemove', () => {
+      flushProgress();
+      void pushCloudProfile();
+    });
+    return () => {
+      subscription.remove();
+      unsubRemove();
+    };
+  }, [flushProgress, navigation]);
 
   // Select only the matching download's skip list. Subscribing to all
   // downloads re-rendered the player on every download progress update.
@@ -2923,55 +2934,113 @@ const Player = ({route}: Props): React.JSX.Element => {
     setSearchQuery(route.params?.primaryTitle || '');
   }, [route.params?.primaryTitle]);
 
-  // Set last selected audio and subtitle tracks
+  const mediaTrackPrefKey = String(
+    route.params?.infoUrl || route.params?.primaryTitle || '',
+  ).trim();
+
+  // Apply per-movie / per-series saved audio and subtitle tracks (default OFF for subtitles)
   useEffect(() => {
-    const lastAudioTrack = cacheStorage.getString('lastAudioTrack') || 'auto';
-    const lastTextTrack = cacheStorage.getString('lastTextTrack') || 'auto';
+    if (!mediaTrackPrefKey) return;
 
     if (!hasSetInitialAudioRef.current && audioTracks.length > 0) {
       hasSetInitialAudioRef.current = true;
-      const audioTrackIndex = audioTracks.findIndex(
-        track => track.language === lastAudioTrack,
-      );
-      if (audioTrackIndex !== -1) {
-        setSelectedAudioTrack({
-          type: SelectedTrackType.INDEX,
-          value: audioTrackIndex,
-        });
-        setSelectedAudioTrackIndex(audioTrackIndex);
-      }
+      try {
+        const rawAudio = cacheStorage.getString(`mediaAudio:${mediaTrackPrefKey}`);
+        if (rawAudio) {
+          const savedAudio = JSON.parse(rawAudio) as {
+            language?: string;
+            title?: string;
+          };
+          let audioTrackIndex = -1;
+          if (savedAudio.title) {
+            audioTrackIndex = audioTracks.findIndex(
+              track =>
+                track.title === savedAudio.title &&
+                (track.language || '') === (savedAudio.language || ''),
+            );
+          }
+          if (audioTrackIndex === -1 && savedAudio.language) {
+            audioTrackIndex = audioTracks.findIndex(
+              track => track.language === savedAudio.language,
+            );
+          }
+          if (audioTrackIndex !== -1) {
+            setSelectedAudioTrack({
+              type: SelectedTrackType.INDEX,
+              value: audioTrackIndex,
+            });
+            setSelectedAudioTrackIndex(audioTrackIndex);
+          }
+        }
+      } catch {}
     }
 
     if (!hasSetInitialTextRef.current && textTracks.length > 0) {
       hasSetInitialTextRef.current = true;
-      let textTrackIndex = textTracks.findIndex(
-        track =>
-          track.language === lastTextTrack ||
-          track.title === lastTextTrack ||
-          track.language?.toLowerCase() === lastTextTrack?.toLowerCase(),
-      );
-
-      if (textTrackIndex === -1 && textTracks.length > 0) {
-        const downloadedIndex = textTracks.findIndex(
-          track =>
-            track.title?.includes('(Downloaded)') ||
-            track.uri?.startsWith('file://') ||
-            track.uri?.startsWith('content://'),
-        );
-        if (downloadedIndex !== -1) {
-          textTrackIndex = downloadedIndex;
+      try {
+        const rawSub = cacheStorage.getString(`mediaSub:${mediaTrackPrefKey}`);
+        if (rawSub) {
+          const savedSub = JSON.parse(rawSub) as {
+            disabled?: boolean;
+            language?: string;
+            title?: string;
+            uri?: string;
+          };
+          if (savedSub.disabled) {
+            setSelectedTextTrack({type: SelectedTrackType.DISABLED});
+            setSelectedTextTrackIndex(1000);
+            return;
+          }
+          let textTrackIndex = -1;
+          if (savedSub.uri) {
+            textTrackIndex = textTracks.findIndex(
+              track => track.uri && track.uri === savedSub.uri,
+            );
+          }
+          if (textTrackIndex === -1 && savedSub.title) {
+            textTrackIndex = textTracks.findIndex(
+              track =>
+                track.title === savedSub.title &&
+                (track.language || '') === (savedSub.language || ''),
+            );
+          }
+          if (textTrackIndex === -1 && savedSub.title) {
+            textTrackIndex = textTracks.findIndex(
+              track => track.title === savedSub.title,
+            );
+          }
+          if (textTrackIndex === -1 && !savedSub.title && savedSub.language) {
+            textTrackIndex = textTracks.findIndex(
+              track =>
+                track.language?.toLowerCase() === savedSub.language?.toLowerCase(),
+            );
+          }
+          if (textTrackIndex !== -1) {
+            setSelectedTextTrack({
+              type: SelectedTrackType.INDEX,
+              value: textTrackIndex,
+            });
+            setSelectedTextTrackIndex(textTrackIndex);
+          }
+        } else {
+          const downloadedIndex = textTracks.findIndex(
+            track =>
+              track.title?.includes('(Downloaded)') ||
+              track.uri?.startsWith('file://') ||
+              track.uri?.startsWith('content://'),
+          );
+          if (downloadedIndex !== -1) {
+            setSelectedTextTrack({
+              type: SelectedTrackType.INDEX,
+              value: downloadedIndex,
+            });
+            setSelectedTextTrackIndex(downloadedIndex);
+          }
         }
-      }
-
-      if (textTrackIndex !== -1) {
-        setSelectedTextTrack({
-          type: SelectedTrackType.INDEX,
-          value: textTrackIndex,
-        });
-        setSelectedTextTrackIndex(textTrackIndex);
-      }
+      } catch {}
     }
   }, [
+    mediaTrackPrefKey,
     textTracks,
     audioTracks,
     setSelectedAudioTrackIndex,
@@ -3304,6 +3373,10 @@ const Player = ({route}: Props): React.JSX.Element => {
       hideAllControlls:
         isTV || isPlayerLocked || showSettings || showEpisodeSidebar,
       onSeekSnap: handleSeekSnap,
+      onPause: () => {
+        flushProgress();
+        void pushCloudProfile();
+      },
       onEnd: handleVideoEnd,
       onSeek: handleVideoSeek,
       ...(isTV
@@ -4379,10 +4452,15 @@ const Player = ({route}: Props): React.JSX.Element => {
                             type: SelectedTrackType.LANGUAGE,
                             value: track.language,
                           });
-                          cacheStorage.setString(
-                            'lastAudioTrack',
-                            track.language || '',
-                          );
+                          if (mediaTrackPrefKey) {
+                            cacheStorage.setString(
+                              `mediaAudio:${mediaTrackPrefKey}`,
+                              JSON.stringify({
+                                language: track.language || '',
+                                title: track.title || '',
+                              }),
+                            );
+                          }
                           setSelectedAudioTrackIndex(i);
                           setShowSettings(false);
                         }}
@@ -4429,7 +4507,12 @@ const Player = ({route}: Props): React.JSX.Element => {
                               type: SelectedTrackType.DISABLED,
                             });
                             setSelectedTextTrackIndex(1000);
-                            cacheStorage.setString('lastTextTrack', '');
+                            if (mediaTrackPrefKey) {
+                              cacheStorage.setString(
+                                `mediaSub:${mediaTrackPrefKey}`,
+                                JSON.stringify({disabled: true}),
+                              );
+                            }
                             setShowSettings(false);
                           }}
                         />
@@ -4553,10 +4636,17 @@ const Player = ({route}: Props): React.JSX.Element => {
                             value: String(track.index),
                           });
                           setSelectedTextTrackIndex(track.index);
-                          cacheStorage.setString(
-                            'lastTextTrack',
-                            track.language || '',
-                          );
+                          if (mediaTrackPrefKey) {
+                            cacheStorage.setString(
+                              `mediaSub:${mediaTrackPrefKey}`,
+                              JSON.stringify({
+                                disabled: false,
+                                language: track.language || '',
+                                title: track.title || '',
+                                uri: track.uri || '',
+                              }),
+                            );
+                          }
                           setShowSettings(false);
                         }}
                       />

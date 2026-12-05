@@ -1,3 +1,4 @@
+import {pullCloudProfile, scheduleCloudProfilePush} from './cloudProfileSync';
 import * as Crypto from 'expo-crypto';
 import {NativeModules} from 'react-native';
 import {settingsStorage, watchProgressStorage} from '../storage';
@@ -681,6 +682,7 @@ const runSharedFolderSync = async (): Promise<void> => {
 };
 
 export const syncFromSharedFolder = (): Promise<void> => {
+  void pullCloudProfile();
   if (!isSyncActive()) {
     return Promise.resolve();
   }
@@ -774,6 +776,7 @@ export const initializeSyncService = async (): Promise<void> => {
       }
       previousWatchList = watchListStorage.getWatchList();
       previousCollections = state.collections;
+      scheduleCloudProfilePush();
       if (isSyncActive()) {
         schedulePublish();
       }
