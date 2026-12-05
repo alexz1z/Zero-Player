@@ -21,7 +21,7 @@ module.exports = function withAndroidReleaseGradle(config) {
 if (project.android) {
   // One APK for phone and TV: no variant in the name, so the in-app updater
   // picks the same file on both.
-  def baseAppName = "vega"
+  def baseAppName = "Zero-Player"
   project.ext { appName = baseAppName }
 
   project.android.applicationVariants.all { variant ->

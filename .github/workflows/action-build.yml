@@ -15,7 +15,7 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
@@ -33,16 +33,35 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      - name: Install dependencies
-        run: npm ci
-
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'zulu'
+          distribution: 'temurin'
           java-version: '17'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android CMake 3.22.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'cmake;3.22.1'
+
       - uses: ./.github/actions/ffmpeg-armv7
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Fix Gradle foojay toolchain plugin
+        run: |
+          python3 -c "import glob; [open(p, 'w').write('\n'.join('// ' + l if 'foojay' in l else l for l in open(p).read().splitlines())) for p in glob.glob('node_modules/@react-native/**/settings.gradle*', recursive=True)]"
 
       - name: Generate Android mobile project
         run: npm run build:sandbox && npx expo prebuild --platform android --clean --no-install
@@ -68,16 +87,19 @@ jobs:
           MYAPP_UPLOAD_STORE_PASSWORD: ${{ env.STORE_PASS }}
           MYAPP_UPLOAD_KEY_ALIAS: ${{ env.KEY_ALIAS }}
           MYAPP_UPLOAD_KEY_PASSWORD: ${{ env.KEY_PASS }}
+        shell: bash
         run: |
+          set -euo pipefail
           chmod +x android/gradlew
           cd android
           KEYSTORE_PATH=$(realpath app/release.keystore)
-          ./gradlew :app:assembleRelease \
+          ./gradlew :app:assembleRelease --build-cache --no-daemon --max-workers=1 --no-parallel --console=plain --stacktrace \
+            '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=768m -XX:+UseSerialGC' \
+            -Pkotlin.compiler.execution.strategy=in-process \
             -Pandroid.injected.signing.store.file=$KEYSTORE_PATH \
             -Pandroid.injected.signing.store.password="${{ env.STORE_PASS }}" \
             -Pandroid.injected.signing.key.alias="${{ env.KEY_ALIAS }}" \
-            -Pandroid.injected.signing.key.password="${{ env.KEY_PASS }}" \
-            --no-daemon --stacktrace
+            -Pandroid.injected.signing.key.password="${{ env.KEY_PASS }}"
 
       - name: Verify packaged FFmpeg ABIs
         run: |
@@ -88,14 +110,12 @@ jobs:
       - name: Prepare APK files
         run: |
           VERSION=$(grep -m 1 "versionName " android/app/build.gradle | sed 's/.*versionName "\(.*\)".*/\1/')
+          echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
           mkdir -p apks
           for apk in android/app/build/outputs/apk/release/*.apk; do
             case "$apk" in
               *unsigned*) continue ;;
-              *universal*) cp "$apk" "apks/Zero-Player-v${VERSION}-universal.apk" ;;
-              *arm64-v8a*) cp "$apk" "apks/Zero-Player-v${VERSION}-arm64-v8a.apk" ;;
-              *armeabi-v7a*) cp "$apk" "apks/Zero-Player-v${VERSION}-armeabi-v7a.apk" ;;
-              *) cp "$apk" "apks/$(basename "$apk")" ;;
+              *) cp "$apk" "apks/Zero-Player-v${VERSION}.apk" ;;
             esac
           done
           ls -la apks/
@@ -103,13 +123,13 @@ jobs:
       - name: Upload APKs as Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Zero-Player-Android-APKs
+          name: Zero-Player-v${{ env.APP_VERSION }}-APK
           path: apks/*.apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: v1.0.0-android
-          name: 'Zero-Player Android Build'
+          tag_name: v${{ env.APP_VERSION }}
+          name: 'Zero-Player v${{ env.APP_VERSION }}'
           files: apks/*.apk
           prerelease: false
