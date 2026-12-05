@@ -77,6 +77,8 @@ jobs:
           cat android/settings.gradle
           echo "=== @react-native/gradle-plugin/settings.gradle.kts ==="
           cat node_modules/@react-native/gradle-plugin/settings.gradle.kts || true
+          sed -i 's/org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx6144m -XX:MaxMetaspaceSize=1024m/' android/gradle.properties
+          sed -i 's/org.gradle.workers.max=.*/org.gradle.workers.max=2/' android/gradle.properties
           chmod +x android/gradlew
           cd android
           KEYSTORE_PATH=$(realpath app/release.keystore)
